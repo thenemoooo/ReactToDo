@@ -1,69 +1,152 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState, useEffect } from 'react';
+
+export default function App() {
+  const [tasks, setTasks] = useState([]);
+  const [inputValue, setInputValue] = useState('');
+  const [currentFilter, setCurrentFilter] = useState('all');
+
+  useEffect(() => {
+    const savedTasks = localStorage.getItem('tasks');
+    if (savedTasks) {
+      try {
+        setTasks(JSON.parse(savedTasks));
+      } catch (e) {
+        console.error('Failed to parse tasks from localStorage', e);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+  }, [tasks]);
+
+  const addTask = () => {
+    if (inputValue.trim() === '') return;
+
+    const newTask = {
+      id: Date.now(),
+      text: inputValue.trim(),
+      completed: false,
+    };
+
+    setTasks([newTask, ...tasks]);
+    setInputValue('');
+  };
+
+  const handleKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      addTask();
+    }
+  };
+
+  const toggleTask = (id) => {
+    setTasks(
+      tasks.map((task) =>
+        task.id === id ? { ...task, completed: !task.completed } : task
+      )
+    );
+  };
+
+  const deleteTask = (id) => {
+    const confirmed = window.confirm('Устгахдаа итгэлтэй байна уу бат уу таг уу яг уу?');
+    if (confirmed) {
+      setTasks(tasks.filter((task) => task.id !== id));
+    }
+  };
+
+  const clearCompleted = () => {
+    const confirmed = window.confirm('Устгахдаа итгэлтэй байна уу бат уу таг уу яг уу?');
+    if (confirmed) {
+      setTasks(tasks.filter((task) => !task.completed));
+    }
+  };
+
+  const filteredTasks = tasks.filter((task) => {
+    if (currentFilter === 'active') return !task.completed;
+    if (currentFilter === 'completed') return task.completed;
+    return true;
+  });
+
+  const completedCount = tasks.filter((t) => t.completed).length;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="todo-container">
+      <h2>To-Do-List</h2>
+
+      <div className="input-section">
+        <input
+          type="text"
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyPress}
+          placeholder="Add a new task..."
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.js
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+        <button id="addTaskBtn" onClick={addTask}>
+          Add
+        </button>
+      </div>
+
+      <div className="filter-section">
+        <button
+          className={`filter-btn ${currentFilter === 'all' ? 'active' : ''}`}
+          onClick={() => setCurrentFilter('all')}
+        >
+          All
+        </button>
+        <button
+          className={`filter-btn ${currentFilter === 'active' ? 'active' : ''}`}
+          onClick={() => setCurrentFilter('active')}
+        >
+          Active
+        </button>
+        <button
+          className={`filter-btn ${currentFilter === 'completed' ? 'active' : ''}`}
+          onClick={() => setCurrentFilter('completed')}
+        >
+          Completed
+        </button>
+      </div>
+
+      <ul id="taskList">
+        {filteredTasks.map((task) => (
+          <li key={task.id} className={task.completed ? 'completed' : ''}>
+            <input
+              type="checkbox"
+              className="task-checkbox"
+              checked={task.completed}
+              onChange={() => toggleTask(task.id)}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <span className="task-text">{task.text}</span>
+            <button className="delete-btn" onClick={() => deleteTask(task.id)}>
+              Delete
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {tasks.length === 0 && (
+        <p className="empty-msg">No tasks yet. Add one above!</p>
+      )}
+      {tasks.length > 0 && filteredTasks.length === 0 && (
+        <p className="empty-msg">No tasks found in this section.</p>
+      )}
+
+      {tasks.length > 0 && (
+        <div className="list-footer" id="listFooter">
+          <span id="taskStats">
+            {completedCount} of {tasks.length} tasks completed
+          </span>
+          <button id="clearCompletedBtn" onClick={clearCompleted}>
+            Clear Completed
+          </button>
         </div>
-      </main>
+      )}
+
+      <div className="footer">
+        Powered by <span className="brand">Pinecone academy</span>
+      </div>
     </div>
   );
 }
